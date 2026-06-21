@@ -12,8 +12,12 @@ const statusLabels = {
   more_info: "补充资料",
 };
 
+const TEMPLATE_STORAGE_KEY = "claim_templates";
+const MAX_TEMPLATES = 10;
+
 const state = {
   claims: [],
+  templates: [],
 };
 
 const claimForm = document.querySelector("#claimForm");
@@ -22,6 +26,140 @@ const claimList = document.querySelector("#claimList");
 const statusFilter = document.querySelector("#statusFilter");
 const eventFilter = document.querySelector("#eventFilter");
 const template = document.querySelector("#claimTemplate");
+const templateSelect = document.querySelector("#templateSelect");
+const saveTemplateBtn = document.querySelector("#saveTemplateBtn");
+const deleteTemplateBtn = document.querySelector("#deleteTemplateBtn");
+
+function migrateTemplate(raw) {
+  if (typeof raw !== "object" || raw === null) {
+    return { name: "", storeName: "", contactName: "", eventType: "" };
+  }
+  return {
+    name: raw.name || "",
+    storeName: raw.storeName || "",
+    contactName: raw.contactName || "",
+    eventType: raw.eventType || "",
+  };
+}
+
+function loadTemplates() {
+  try {
+    const stored = localStorage.getItem(TEMPLATE_STORAGE_KEY);
+    if (!stored) {
+      state.templates = [];
+      return;
+    }
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) {
+      state.templates = [];
+      return;
+    }
+    state.templates = parsed.map(migrateTemplate);
+  } catch {
+    state.templates = [];
+  }
+}
+
+function saveTemplates() {
+  localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(state.templates));
+}
+
+function renderTemplateOptions() {
+  const currentValue = templateSelect.value;
+  templateSelect.innerHTML = '<option value="">选择模板快速填入</option>';
+  state.templates.forEach((tpl, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = tpl.name || "(未命名模板)";
+    templateSelect.appendChild(option);
+  });
+  templateSelect.value = currentValue;
+  deleteTemplateBtn.disabled = templateSelect.value === "";
+}
+
+function applyTemplate(index) {
+  const tpl = state.templates[index];
+  if (!tpl) return;
+  claimForm.elements.storeName.value = tpl.storeName || "";
+  claimForm.elements.contactName.value = tpl.contactName || "";
+  claimForm.elements.eventType.value = tpl.eventType || "temperature";
+}
+
+function saveCurrentAsTemplate() {
+  const storeName = claimForm.elements.storeName.value.trim();
+  const contactName = claimForm.elements.contactName.value.trim();
+  const eventType = claimForm.elements.eventType.value;
+
+  if (!storeName && !contactName) {
+    setMessage("门店和联系人不能同时为空。", "error");
+    return;
+  }
+
+  const name = window.prompt("请输入模板名称：", "");
+  if (name === null) return;
+  const trimmedName = name.trim();
+  if (!trimmedName) {
+    setMessage("模板名称不能为空。", "error");
+    return;
+  }
+
+  const existingIndex = state.templates.findIndex((t) => t.name === trimmedName);
+  if (existingIndex !== -1) {
+    const confirmed = window.confirm(`模板"${trimmedName}"已存在，是否覆盖？`);
+    if (!confirmed) return;
+    state.templates[existingIndex] = {
+      name: trimmedName,
+      storeName,
+      contactName,
+      eventType,
+    };
+    saveTemplates();
+    renderTemplateOptions();
+    setMessage(`模板"${trimmedName}"已更新。`, "success");
+    return;
+  }
+
+  if (state.templates.length >= MAX_TEMPLATES) {
+    setMessage(`模板数量已达上限（${MAX_TEMPLATES}条），请先删除部分模板。`, "error");
+    return;
+  }
+
+  state.templates.push({
+    name: trimmedName,
+    storeName,
+    contactName,
+    eventType,
+  });
+  saveTemplates();
+  renderTemplateOptions();
+  setMessage(`模板"${trimmedName}"已保存。`, "success");
+}
+
+function deleteCurrentTemplate() {
+  const index = Number(templateSelect.value);
+  if (Number.isNaN(index) || !state.templates[index]) return;
+
+  const tpl = state.templates[index];
+  const confirmed = window.confirm(`确定删除模板"${tpl.name}"吗？`);
+  if (!confirmed) return;
+
+  state.templates.splice(index, 1);
+  saveTemplates();
+  templateSelect.value = "";
+  renderTemplateOptions();
+  setMessage(`模板"${tpl.name}"已删除。`, "success");
+}
+
+templateSelect.addEventListener("change", () => {
+  const index = Number(templateSelect.value);
+  deleteTemplateBtn.disabled = templateSelect.value === "";
+  if (!Number.isNaN(index) && state.templates[index]) {
+    applyTemplate(index);
+  }
+});
+
+saveTemplateBtn.addEventListener("click", saveCurrentAsTemplate);
+deleteTemplateBtn.addEventListener("click", deleteCurrentTemplate);
 
 claimForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -210,4 +348,6 @@ function escapeHTML(value) {
   });
 }
 
+loadTemplates();
+renderTemplateOptions();
 loadClaims();

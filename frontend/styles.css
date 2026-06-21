@@ -187,15 +187,52 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
 }
 
+.template-bar {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 4px;
+}
+
+.template-select {
+  margin: 0;
+}
+
+.secondary-action,
+.danger-action,
 .primary-action,
 .resolve-form button {
   min-height: 40px;
   border: 0;
   border-radius: 6px;
-  background: var(--accent);
-  color: #ffffff;
   font-weight: 800;
   cursor: pointer;
+  padding: 0 14px;
+}
+
+.secondary-action {
+  background: #e8f0fb;
+  color: var(--info);
+}
+
+.secondary-action:hover {
+  background: #d5e4f6;
+}
+
+.danger-action {
+  background: #fdeceb;
+  color: var(--danger);
+}
+
+.danger-action:hover:not(:disabled) {
+  background: #fbd9d7;
+}
+
+.primary-action,
+.resolve-form button {
+  background: var(--accent);
+  color: #ffffff;
 }
 
 .primary-action {
@@ -205,6 +242,13 @@ textarea:focus {
 .primary-action:hover,
 .resolve-form button:hover {
   background: var(--accent-dark);
+}
+
+.secondary-action:disabled,
+.danger-action:disabled,
+.primary-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .message {
@@ -399,6 +443,10 @@ textarea:focus {
   .claim-form,
   .filters,
   .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .template-bar {
     grid-template-columns: 1fr;
   }
 

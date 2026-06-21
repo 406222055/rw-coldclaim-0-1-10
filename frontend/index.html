@@ -37,6 +37,16 @@
               <span class="badge">新申请</span>
             </div>
             <form id="claimForm" class="claim-form">
+              <div class="template-bar full">
+                <label class="template-select">
+                  <span>申请模板</span>
+                  <select id="templateSelect" aria-label="选择模板">
+                    <option value="">选择模板快速填入</option>
+                  </select>
+                </label>
+                <button type="button" id="saveTemplateBtn" class="secondary-action">保存为模板</button>
+                <button type="button" id="deleteTemplateBtn" class="danger-action" disabled>删除模板</button>
+              </div>
               <label>
                 <span>运单号</span>
                 <input name="shipmentNo" maxlength="40" placeholder="SHIP-20260621-001" required>
