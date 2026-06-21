@@ -82,7 +82,7 @@ function applyTemplate(index) {
   if (!tpl) return;
   claimForm.elements.storeName.value = tpl.storeName || "";
   claimForm.elements.contactName.value = tpl.contactName || "";
-  claimForm.elements.eventType.value = tpl.eventType || "temperature";
+  claimForm.elements.eventType.value = tpl.eventType || "";
 }
 
 function saveCurrentAsTemplate() {
